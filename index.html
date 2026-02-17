@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>意見共有ボード</title>
+    <style>
+        :root {
+            --header-height: 60px;
+            --sidebar-width: 15%;
+            --color-pink: #FFF0F5;
+            --color-green: #F0FFF0;
+            --color-blue: #E0FFFF;
+            --color-white: #FFFFFF;
+            --text-color: #333;
+            --border-color: #ccc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            height: var(--header-height);
+            background-color: #f8f9fa;
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 20px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            padding: 5px 20px;
+            border: 1px dashed transparent;
+            border-radius: 5px;
+            cursor: text;
+        }
+
+        h1:hover,
+        h1:focus {
+            border-color: #aaa;
+            background-color: #fff;
+        }
+
+        /* Layout */
+        .container {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - var(--header-height));
+        }
+
+        /* Sidebar */
+        aside {
+            width: var(--sidebar-width);
+            padding: 20px;
+            background-color: #f0f0f0;
+            border-right: 2px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        label {
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        textarea {
+            resize: vertical;
+            height: 100px;
+        }
+
+        button.post-btn {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-top: 10px;
+            transition: background-color 0.2s;
+        }
+
+        button.post-btn:hover {
+            background-color: #45a049;
+        }
+
+        /* Storage Controls */
+        .storage-controls {
+            margin-top: auto;
+            border-top: 1px solid #ccc;
+            padding-top: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .storage-btn {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+            background-color: #fff;
+            transition: background-color 0.2s;
+        }
+
+        .storage-btn:hover {
+            background-color: #e6e6e6;
+        }
+
+        .storage-btn.clear {
+            color: #d9534f;
+            border-color: #d9534f;
+        }
+
+        .storage-btn.clear:hover {
+            background-color: #f2dede;
+        }
+
+        .storage-btn.pdf {
+            color: #fff;
+            background-color: #607d8b;
+            border-color: #546e7a;
+        }
+
+        .storage-btn.pdf:hover {
+            background-color: #455a64;
+        }
+
+        /* Main Grid */
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+        }
+
+        .quadrant {
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .quadrant-header {
+            position: sticky;
+            top: 0;
+            background-color: inherit;
+            padding-bottom: 10px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            border-bottom: 2px solid rgba(0, 0, 0, 0.1);
+            margin-bottom: 15px;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .editable-title {
+            padding: 2px 5px;
+            border: 1px dashed transparent;
+            border-radius: 4px;
+            cursor: text;
+        }
+
+        .editable-title:hover,
+        .editable-title:focus {
+            border-color: #aaa;
+            background-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .count-badge {
+            background: rgba(0, 0, 0, 0.1);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+
+        /* Quadrant Colors */
+        #area-feelings {
+            background-color: var(--color-pink);
+        }
+
+        #area-wonder {
+            background-color: var(--color-green);
+        }
+
+        #area-understanding {
+            background-color: var(--color-blue);
+        }
+
+        #area-thought {
+            background-color: var(--color-white);
+        }
+
+        /* Post Cards */
+        .cards-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .card {
+            background-color: #fff;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            padding: 10px;
+            width: calc(33.33% - 7px);
+            min-width: 150px;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 2px 4px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: #666;
+            border-bottom: 1px dotted #eee;
+            padding-bottom: 5px;
+        }
+
+        .card-name {
+            font-weight: bold;
+        }
+
+        .card-body {
+            font-size: 1rem;
+            line-height: 1.4;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .card-footer {
+            margin-top: auto;
+            padding-top: 8px;
+            border-top: 1px dotted #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: background-color 0.2s;
+        }
+
+        .action-btn:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+
+        .btn-like {
+            color: #888;
+        }
+
+        .btn-like.liked {
+            color: #e91e63;
+            font-weight: bold;
+            background-color: #ffeff5;
+        }
+
+        .btn-comment {
+            color: #2196F3;
+        }
+
+        .btn-delete {
+            color: #999;
+        }
+
+        .btn-delete:hover {
+            color: #d9534f;
+            background-color: rgba(217, 83, 79, 0.1);
+        }
+
+        /* Comments inside card */
+        .card-comments {
+            background-color: #f9f9f9;
+            padding: 5px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            margin-top: 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .comment-item {
+            border-bottom: 1px solid #eee;
+            padding-bottom: 2px;
+        }
+
+        .comment-item:last-child {
+            border-bottom: none;
+        }
+
+        @media (max-width: 1024px) {
+            .card {
+                width: calc(50% - 5px);
+            }
+        }
+
+        /* Modal Styles */
+        #password-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            width: 300px;
+        }
+
+        .modal-title {
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 10px;
+            font-size: 1.2rem;
+            text-align: center;
+            letter-spacing: 5px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .modal-btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .btn-cancel {
+            background-color: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-confirm {
+            background-color: #d9534f;
+            color: white;
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                height: auto;
+                overflow: visible;
+                display: block;
+            }
+
+            header {
+                justify-content: flex-start;
+                border: none;
+            }
+
+            h1 {
+                padding: 0;
+                font-size: 1.2rem;
+            }
+
+            .container {
+                display: block;
+                height: auto;
+            }
+
+            aside,
+            #password-modal,
+            .card-actions,
+            .btn-delete {
+                display: none !important;
+            }
+
+            main {
+                display: grid;
+                /* Keep grid structure */
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: 1fr 1fr;
+                height: 90vh;
+                /* Fill page */
+                page-break-inside: avoid;
+            }
+
+            .quadrant {
+                border: 1px solid #999;
+                /* Force background colors print */
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .card {
+                border: 1px solid #ddd;
+                box-shadow: none;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1 id="page-title" contenteditable="true">本日の授業テーマ（ここをクリックして編集）</h1>
+    </header>
+
+    <div class="container">
+        <aside>
+            <div class="form-group">
+                <label for="input-name">なまえ</label>
+                <input type="text" id="input-name" placeholder="名前を入れてね">
+            </div>
+
+            <div class="form-group">
+                <label for="input-category">しゅるい</label>
+                <select id="input-category">
+                    <option value="feelings">感想</option>
+                    <option value="wonder">不思議に思ったこと</option>
+                    <option value="understanding">なるほどと思ったこと</option>
+                    <option value="thought">もっと考えたいこと</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="input-content">いけん・かんがえ</label>
+                <textarea id="input-content" placeholder="ここに書いてね"></textarea>
+            </div>
+
+            <button class="post-btn" onclick="addPost()">登 録</button>
+
+            <div class="storage-controls">
+                <button class="storage-btn" onclick="saveData(true)">保存する</button>
+                <button class="storage-btn" onclick="loadData()">読み込む</button>
+                <button class="storage-btn pdf" onclick="exportPDF()">PDFで保存</button>
+                <button class="storage-btn clear" onclick="clearData()">すべて消す</button>
+            </div>
+        </aside>
+
+        <main>
+            <div id="area-feelings" class="quadrant">
+                <div class="quadrant-header">
+                    <span id="title-feelings" class="editable-title" contenteditable="true">感想</span>
+                    <span class="count-badge">0</span>
+                </div>
+                <div class="cards-container"></div>
+            </div>
+            <div id="area-wonder" class="quadrant">
+                <div class="quadrant-header">
+                    <span id="title-wonder" class="editable-title" contenteditable="true">不思議に思ったこと</span>
+                    <span class="count-badge">0</span>
+                </div>
+                <div class="cards-container"></div>
+            </div>
+            <div id="area-understanding" class="quadrant">
+                <div class="quadrant-header">
+                    <span id="title-understanding" class="editable-title" contenteditable="true">なるほどと思ったこと</span>
+                    <span class="count-badge">0</span>
+                </div>
+                <div class="cards-container"></div>
+            </div>
+            <div id="area-thought" class="quadrant">
+                <div class="quadrant-header">
+                    <span id="title-thought" class="editable-title" contenteditable="true">もっと考えたいこと</span>
+                    <span class="count-badge">0</span>
+                </div>
+                <div class="cards-container"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Delete Password Modal -->
+    <div id="password-modal">
+        <div class="modal-content">
+            <div class="modal-title">削除しますか？</div>
+            <p style="margin-bottom:10px; font-size:0.9rem;">パスワードを入れてね</p>
+            <input type="password" id="modal-pass-input" class="modal-input" placeholder="****" maxlength="4">
+            <div class="modal-actions">
+                <button class="modal-btn btn-cancel" onclick="closeModal()">キャンセル</button>
+                <button class="modal-btn btn-confirm" onclick="confirmDelete()">けす</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let posts = [];
+        let pageTitle = "本日の授業テーマ（ここをクリックして編集）";
+        let categoryTitles = {
+            feelings: "感想",
+            wonder: "不思議に思ったこと",
+            understanding: "なるほどと思ったこと",
+            thought: "もっと考えたいこと"
+        };
+        let myLikedPosts = []; // IDs of posts liked by this user
+        let pendingDeleteId = null; // ID of post waiting to be deleted
+
+        const DELETE_PASSWORD = "1234";
+
+        // Format Date
+        function formatDate() {
+            const d = new Date();
+            return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${d.getMinutes().toString().padStart(2, '0')}`;
+        }
+
+        // Init
+        window.onload = function () {
+            // Load data
+            const savedData = localStorage.getItem('opinionApp_autoSave');
+            if (savedData) {
+                const parsed = JSON.parse(savedData);
+                posts = parsed.posts || [];
+                if (parsed.title) {
+                    document.getElementById('page-title').innerText = parsed.title;
+                    pageTitle = parsed.title;
+                }
+                if (parsed.categoryTitles) {
+                    categoryTitles = parsed.categoryTitles;
+                    // Apply loaded titles
+                    Object.keys(categoryTitles).forEach(key => {
+                        const el = document.getElementById(`title-${key}`);
+                        if (el) el.innerText = categoryTitles[key];
+                    });
+                }
+            }
+
+            // Load my likes
+            const likedData = localStorage.getItem('opinionApp_myLikes');
+            if (likedData) {
+                myLikedPosts = JSON.parse(likedData);
+            }
+
+            updateDropdownOptions();
+            renderBoard();
+            setupTitleListeners();
+        };
+
+        // Save Title Changes
+        document.getElementById('page-title').addEventListener('input', function (e) {
+            pageTitle = e.target.innerText;
+            autoSave();
+        });
+
+        // Setup Category Title Listeners
+        function setupTitleListeners() {
+            ['feelings', 'wonder', 'understanding', 'thought'].forEach(key => {
+                const el = document.getElementById(`title-${key}`);
+                el.addEventListener('input', function (e) {
+                    categoryTitles[key] = e.target.innerText;
+                    updateDropdownOptions();
+                    autoSave();
+                });
+            });
+        }
+
+        // Update Dropdown 
+        function updateDropdownOptions() {
+            const select = document.getElementById('input-category');
+            // Save current selection
+            const currentVal = select.value;
+
+            // Update options text
+            Array.from(select.options).forEach(opt => {
+                if (categoryTitles[opt.value]) {
+                    opt.text = categoryTitles[opt.value];
+                }
+            });
+
+            // Restore selection (if valid)
+            select.value = currentVal;
+        }
+
+        function addPost() {
+            const nameInput = document.getElementById('input-name');
+            const categoryInput = document.getElementById('input-category');
+            const contentInput = document.getElementById('input-content');
+
+            const name = nameInput.value.trim() || "名無しさん";
+            const category = categoryInput.value;
+            const content = contentInput.value.trim();
+
+            if (!content) {
+                alert("意見を入力してください！");
+                return;
+            }
+
+            const newPost = {
+                id: Date.now(),
+                name: name,
+                category: category,
+                content: content,
+                likes: 0,
+                comments: [],
+                timestamp: formatDate()
+            };
+
+            posts.push(newPost);
+
+            // Reset inputs
+            contentInput.value = "";
+            contentInput.focus();
+
+            renderBoard();
+            autoSave();
+        }
+
+        function renderBoard() {
+            // Clear all quadrants
+            ['feelings', 'wonder', 'understanding', 'thought'].forEach(cat => {
+                const container = document.querySelector(`#area-${cat} .cards-container`);
+                container.innerHTML = '';
+                // Update count
+                const count = posts.filter(p => p.category === cat).length;
+                document.querySelector(`#area-${cat} .count-badge`).innerText = count;
+            });
+
+            // Render posts
+            posts.forEach(post => {
+                const container = document.querySelector(`#area-${post.category} .cards-container`);
+                const card = document.createElement('div');
+                card.className = 'card';
+
+                // Comments HTML
+                let commentsHtml = '';
+                if (post.comments && post.comments.length > 0) {
+                    commentsHtml = `<div class="card-comments">
+                    ${post.comments.map(c => `<div class="comment-item">↳ ${c}</div>`).join('')}
+                </div>`;
+                }
+
+                // Check if liked by me
+                const isLiked = myLikedPosts.includes(post.id);
+                const likeClass = isLiked ? 'liked' : '';
+                const likeText = isLiked ? '♥' : '♡';
+
+                card.innerHTML = `
+                <div class="card-header">
+                    <span class="card-name">${post.name}</span>
+                    <span style="font-size:0.7em">${post.timestamp}</span>
+                </div>
+                <div class="card-body">${post.content}</div>
+                ${commentsHtml}
+                <div class="card-footer">
+                    <div class="card-actions">
+                        <button class="action-btn btn-like ${likeClass}" onclick="likePost(${post.id})">
+                            ${likeText} ${post.likes}
+                        </button>
+                        <button class="action-btn btn-comment" onclick="addComment(${post.id})">
+                            💬
+                        </button>
+                    </div>
+                    <button class="action-btn btn-delete" onclick="openDeleteModal(${post.id})">
+                        ×
+                    </button>
+                </div>
+            `;
+                container.appendChild(card);
+            });
+        }
+
+        function likePost(id) {
+            const post = posts.find(p => p.id === id);
+            if (!post) return;
+
+            const isLiked = myLikedPosts.includes(id);
+
+            if (isLiked) {
+                // Remove like
+                post.likes = Math.max(0, post.likes - 1);
+                myLikedPosts = myLikedPosts.filter(lid => lid !== id);
+            } else {
+                // Add like
+                post.likes++;
+                myLikedPosts.push(id);
+            }
+
+            // Save my likes
+            localStorage.setItem('opinionApp_myLikes', JSON.stringify(myLikedPosts));
+
+            renderBoard();
+            autoSave();
+        }
+
+        function addComment(id) {
+            const post = posts.find(p => p.id === id);
+            if (post) {
+                const comment = prompt("返信を入力してください：");
+                if (comment && comment.trim() !== "") {
+                    if (!post.comments) post.comments = [];
+                    post.comments.push(comment.trim());
+                    renderBoard();
+                    autoSave();
+                }
+            }
+        }
+
+        // --- Modal Logic ---
+        function openDeleteModal(id) {
+            pendingDeleteId = id;
+            document.getElementById('modal-pass-input').value = "";
+            document.getElementById('password-modal').style.display = 'flex';
+            setTimeout(() => document.getElementById('modal-pass-input').focus(), 100);
+        }
+
+        function closeModal() {
+            document.getElementById('password-modal').style.display = 'none';
+            pendingDeleteId = null;
+        }
+
+        function confirmDelete() {
+            const input = document.getElementById('modal-pass-input');
+            if (input.value === DELETE_PASSWORD && pendingDeleteId !== null) {
+                posts = posts.filter(p => p.id !== pendingDeleteId);
+                renderBoard();
+                autoSave();
+                closeModal();
+            } else {
+                alert("パスワードが違います");
+                input.value = "";
+                input.focus();
+            }
+        }
+
+        // Close modal if clicking outside
+        document.getElementById('password-modal').addEventListener('click', function (e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Enter key support for modal
+        document.getElementById('modal-pass-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                confirmDelete();
+            }
+        });
+
+        // --- PDF Export ---
+        function exportPDF() {
+            window.print();
+        }
+
+        // Storage Functions
+        function autoSave() {
+            const data = {
+                title: pageTitle,
+                posts: posts,
+                categoryTitles: categoryTitles
+            };
+            localStorage.setItem('opinionApp_autoSave', JSON.stringify(data));
+        }
+
+        function saveData(alertUser = false) {
+            const name = prompt("保存する名前を入力してください（例：10月20日 5時間目）：");
+            if (name) {
+                const data = {
+                    title: pageTitle,
+                    posts: posts,
+                    categoryTitles: categoryTitles,
+                    savedAt: new Date().toISOString()
+                };
+                // Get existing saves
+                let saves = JSON.parse(localStorage.getItem('opinionApp_saves') || "{}");
+                saves[name] = data;
+                localStorage.setItem('opinionApp_saves', JSON.stringify(saves));
+                if (alertUser) alert(`「${name}」として保存しました。`);
+            }
+        }
+
+        function loadData() {
+            const saves = JSON.parse(localStorage.getItem('opinionApp_saves') || "{}");
+            const keys = Object.keys(saves);
+
+            if (keys.length === 0) {
+                alert("保存されたデータがありません。");
+                return;
+            }
+
+            // Simple selection prompt
+            let msg = "読み込むデータの番号を入力してください：\n";
+            keys.forEach((k, i) => {
+                msg += `${i + 1}: ${k}\n`;
+            });
+
+            const choice = prompt(msg);
+            if (choice) {
+                const index = parseInt(choice) - 1;
+                if (index >= 0 && index < keys.length) {
+                    const key = keys[index];
+                    const data = saves[key];
+
+                    posts = data.posts || [];
+                    pageTitle = data.title || "授業テーマ";
+                    categoryTitles = data.categoryTitles || {
+                        feelings: "感想",
+                        wonder: "不思議に思ったこと",
+                        understanding: "なるほどと思ったこと",
+                        thought: "もっと考えたいこと"
+                    };
+
+                    // Apply changes
+                    document.getElementById('page-title').innerText = pageTitle;
+                    Object.keys(categoryTitles).forEach(k => {
+                        const el = document.getElementById(`title-${k}`);
+                        if (el) el.innerText = categoryTitles[k];
+                    });
+
+                    updateDropdownOptions();
+                    renderBoard();
+                    autoSave(); // Update current working state
+                    alert(`「${key}」を読み込みました。`);
+                } else {
+                    alert("無効な番号です。");
+                }
+            }
+        }
+
+        function clearData() {
+            if (confirm("現在のボードをすべて削除してよろしいですか？（保存したデータは消えません）")) {
+                posts = [];
+                myLikedPosts = []; // Reset my likes too
+                localStorage.removeItem('opinionApp_myLikes');
+
+                pageTitle = "本日の授業テーマ（ここをクリックして編集）";
+                document.getElementById('page-title').innerText = pageTitle;
+                renderBoard();
+                autoSave();
+            }
+        }
+    </script>
+</body>
+
+</html>
